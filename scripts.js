@@ -9,7 +9,7 @@ const EMAIL_DOMAIN = "@plmun.edu.ph";
 let currentUser = JSON.parse(localStorage.getItem("campusCurrentUser")) || null;
 
 let users = JSON.parse(localStorage.getItem("campusUsers")) || [];
-
+    
 let products = JSON.parse(localStorage.getItem("campusProducts")) || [
     {
         id: 1,
@@ -430,13 +430,24 @@ function contactSeller(productId) {
 // INITIALIZE WEBSITE
 // ==========================================
 
-document.addEventListener("DOMContentLoaded", function() {
-    saveProducts();
+// ==========================================
+// INITIALIZE WEBSITE
+// ==========================================
 
-    displayProducts();
+function initializeCampusSwap() {
+    try {
+        saveProducts();
+        displayProducts();
+        updateNavigation();
 
-    updateNavigation();
+        console.log("CampusSwap successfully loaded!");
+    } catch (error) {
+        console.error("CampusSwap initialization error:", error);
+    }
+}
 
-    console.log("CampusSwap successfully loaded!");
-});
-
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeCampusSwap);
+} else {
+    initializeCampusSwap();
+}
