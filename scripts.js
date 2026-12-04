@@ -1,85 +1,70 @@
 
 // ==========================================
 // CAMPUSSWAP - PLMUN STUDENT MARKETPLACE
-// JavaScript Functions
+// Complete JavaScript Functions
 // ==========================================
 
 const EMAIL_DOMAIN = "@plmun.edu.ph";
 
-let currentUser = JSON.parse(localStorage.getItem("campusCurrentUser")) || null;
+// SAFE LOCAL STORAGE
+function getSavedData(key, fallback) {
+    try {
+        const saved = localStorage.getItem(key);
+        return saved ? JSON.parse(saved) : fallback;
+    } catch (error) {
+        return fallback;
+    }
+}
 
-let users = JSON.parse(localStorage.getItem("campusUsers")) || [];
-    
-let products = JSON.parse(localStorage.getItem("campusProducts")) || [
+let currentUser = getSavedData("campusCurrentUser", null);
+let users = getSavedData("campusUsers", []);
+
+let products = getSavedData("campusProducts", [
     {
-        id: 1,
-        name: "Introduction to Programming Book",
+        id: "demo1",
+        name: "Basic Mathematics Book",
         category: "Books",
         type: "Sell",
         price: 150,
-        description: "Pre-loved programming book in good condition.",
-        owner: "Sample PLMun Student",
-        emoji: "📘"
+        description: "Good condition mathematics book.",
+        seller: "CampusSwap Student",
+        sellerEmail: "student@plmun.edu.ph"
     },
     {
-        id: 2,
+        id: "demo2",
         name: "School Backpack",
         category: "Bags",
         type: "Exchange",
         price: 0,
-        description: "Still usable backpack. Open for exchange.",
-        owner: "Sample PLMun Student",
-        emoji: "🎒"
-    },
-    {
-        id: 3,
-        name: "Yellow Pad and Pens",
-        category: "School Supplies",
-        type: "Donate",
-        price: 0,
-        description: "Extra school supplies available for donation.",
-        owner: "Sample PLMun Student",
-        emoji: "✏️"
+        description: "Looking to exchange for another school item.",
+        seller: "CampusSwap Student",
+        sellerEmail: "student@plmun.edu.ph"
     }
-];
+]);
 
-function saveUsers() {
+function saveData() {
+    localStorage.setItem("campusCurrentUser", JSON.stringify(currentUser));
     localStorage.setItem("campusUsers", JSON.stringify(users));
-}
-
-function saveProducts() {
     localStorage.setItem("campusProducts", JSON.stringify(products));
 }
 
-function saveCurrentUser() {
-    localStorage.setItem("campusCurrentUser", JSON.stringify(currentUser));
-}
-
-// ==========================================
-// NOTIFICATION
-// ==========================================
-
+// TOAST MESSAGE
 function showToast(message) {
     const toast = document.getElementById("toast");
+
+    if (!toast) return;
 
     toast.textContent = message;
     toast.classList.add("show");
 
-    setTimeout(() => {
+    clearTimeout(window.toastTimer);
+
+    window.toastTimer = setTimeout(() => {
         toast.classList.remove("show");
     }, 3000);
 }
 
-// ==========================================
-// MODAL FUNCTIONS
-// ==========================================
-
-function closeModals() {
-    document.querySelectorAll(".modal").forEach(modal => {
-        modal.classList.remove("active");
-    });
-}
-
+// MODALS
 function showLogin() {
     closeModals();
     document.getElementById("loginModal").classList.add("active");
@@ -91,34 +76,24 @@ function showRegister() {
 }
 
 function showPostModal() {
-    closeModals();
-    document.getElementById("postModal").classList.add("active");
-}
-
-function requireLogin() {
     if (!currentUser) {
-        showToast("Please login first to post an item.");
+        showToast("Please login first.");
         showLogin();
         return;
     }
 
-    showPostModal();
+    closeModals();
+    document.getElementById("postModal").classList.add("active");
 }
 
-// Close modal when clicking outside
-document.querySelectorAll(".modal").forEach(modal => {
-    modal.addEventListener("click", function(event) {
-        if (event.target === modal) {
-            closeModals();
-        }
+function closeModals() {
+    document.querySelectorAll(".modal").forEach(modal => {
+        modal.classList.remove("active");
     });
-});
+}
 
-// ==========================================
-// STUDENT REGISTRATION
-// ==========================================
-
-document.getElementById("registerForm").addEventListener("submit", function(event) {
+// REGISTER
+function registerUser(event) {
     event.preventDefault();
 
     const name = document.getElementById("registerName").value.trim();
@@ -127,7 +102,7 @@ document.getElementById("registerForm").addEventListener("submit", function(even
     const password = document.getElementById("registerPassword").value;
 
     if (!email.endsWith(EMAIL_DOMAIN)) {
-        showToast("Please use your official PLMun email address.");
+        showToast("Please use your official PLMun email.");
         return;
     }
 
@@ -137,51 +112,40 @@ document.getElementById("registerForm").addEventListener("submit", function(even
     }
 
     if (users.some(user => user.studentNumber === studentNumber)) {
-        showToast("Student number is already registered.");
+        showToast("This student number is already registered.");
         return;
     }
 
     const newUser = {
-        id: Date.now(),
-        name: name,
-        studentNumber: studentNumber,
-        email: email,
-        password: password
+        name,
+        studentNumber,
+        email,
+        password
     };
 
     users.push(newUser);
-    saveUsers();
+    currentUser = newUser;
 
-    currentUser = {
-        id: newUser.id,
-        name: newUser.name,
-        studentNumber: newUser.studentNumber,
-        email: newUser.email
-    };
-
-    saveCurrentUser();
+    saveData();
 
     document.getElementById("registerForm").reset();
 
     closeModals();
-
-    showToast("Registration successful! Welcome to CampusSwap.");
-
     updateNavigation();
-});
+    displayProducts();
 
-// ==========================================
-// STUDENT LOGIN
-// ==========================================
+    showToast("Account created successfully!");
+}
 
-document.getElementById("loginForm").addEventListener("submit", function(event) {
+// LOGIN
+function loginUser(event) {
     event.preventDefault();
 
     const email = document.getElementById("loginEmail").value.trim().toLowerCase();
     const password = document.getElementById("loginPassword").value;
 
     if (!email.endsWith(EMAIL_DOMAIN)) {
-        showToast("Only PLMun email addresses are allowed.");
+        showToast("Please use your PLMun email.");
         return;
     }
 
@@ -194,42 +158,31 @@ document.getElementById("loginForm").addEventListener("submit", function(event) 
         return;
     }
 
-    currentUser = {
-        id: user.id,
-        name: user.name,
-        studentNumber: user.studentNumber,
-        email: user.email
-    };
+    currentUser = user;
 
-    saveCurrentUser();
+    saveData();
 
     document.getElementById("loginForm").reset();
 
     closeModals();
-
-    showToast("Welcome back, " + currentUser.name + "!");
-
     updateNavigation();
-});
+    displayProducts();
 
-// ==========================================
-// LOGOUT
-// ==========================================
-
-function logout() {
-    currentUser = null;
-
-    localStorage.removeItem("campusCurrentUser");
-
-    updateNavigation();
-
-    showToast("You have successfully logged out.");
+    showToast("Welcome back, " + user.name + "!");
 }
 
-// ==========================================
-// NAVIGATION UPDATE
-// ==========================================
+// LOGOUT
+function logoutUser() {
+    currentUser = null;
 
+    saveData();
+    updateNavigation();
+    displayProducts();
+
+    showToast("You have logged out.");
+}
+
+// NAVIGATION BUTTONS
 function updateNavigation() {
     const navButtons = document.querySelector(".nav-buttons");
 
@@ -238,28 +191,40 @@ function updateNavigation() {
     if (currentUser) {
         navButtons.innerHTML = `
             <span class="welcome-user">
-                Hi, ${escapeHTML(currentUser.name.split(" ")[0])}!
+                Hi, ${escapeHTML(currentUser.name)}
             </span>
-            <button class="btn-primary" onclick="requireLogin()">
-                Post Item
-            </button>
-            <button class="btn-outline" onclick="logout()">
+            <button class="btn-outline" onclick="logoutUser()">
                 Logout
+            </button>
+            <button class="btn-primary" onclick="showPostModal()">
+                Post an Item
             </button>
         `;
     } else {
         navButtons.innerHTML = `
-            <button class="btn-outline" onclick="showLogin()">Login</button>
-            <button class="btn-primary" onclick="showRegister()">Sign Up</button>
+            <button class="btn-outline" onclick="showLogin()">
+                Login
+            </button>
+            <button class="btn-primary" onclick="showRegister()">
+                Sign Up
+            </button>
         `;
     }
 }
 
-// ==========================================
-// POST SCHOOL SUPPLIES
-// ==========================================
+// POST ITEM ACCESS
+function requireLogin() {
+    if (!currentUser) {
+        showToast("Please login to post an item.");
+        showLogin();
+        return;
+    }
 
-document.getElementById("postForm").addEventListener("submit", function(event) {
+    showPostModal();
+}
+
+// PUBLISH PRODUCT
+function publishProduct(event) {
     event.preventDefault();
 
     if (!currentUser) {
@@ -275,179 +240,181 @@ document.getElementById("postForm").addEventListener("submit", function(event) {
     const price = Number(document.getElementById("productPrice").value);
     const description = document.getElementById("productDescription").value.trim();
 
-    if (!name || !description || !Number.isFinite(price) || price < 0) {
-        showToast("Please enter valid item details.");
+    if (!name || !description || price < 0 || !Number.isFinite(price)) {
+        showToast("Please complete all item details.");
         return;
     }
 
     const newProduct = {
-        id: Date.now(),
-        name: name,
-        category: category,
-        type: type,
-        price: price,
-        description: description,
-        owner: currentUser.name,
-        ownerId: currentUser.id,
-        emoji: getCategoryEmoji(category)
+        id: "item" + Date.now(),
+        name,
+        category,
+        type,
+        price,
+        description,
+        seller: currentUser.name,
+        sellerEmail: currentUser.email
     };
 
     products.unshift(newProduct);
 
-    saveProducts();
+    saveData();
 
     document.getElementById("postForm").reset();
 
     closeModals();
-
     displayProducts();
 
-    showToast("Your item has been successfully posted!");
-});
-
-// ==========================================
-// CATEGORY EMOJI
-// ==========================================
-
-function getCategoryEmoji(category) {
-    const emojis = {
-        "Books": "📚",
-        "School Supplies": "✏️",
-        "Bags": "🎒",
-        "Others": "📦"
-    };
-
-    return emojis[category] || "📦";
+    showToast("Your item has been published!");
 }
 
-// ==========================================
-// SECURITY: HTML TEXT ESCAPING
-// ==========================================
-
+// HTML SAFE TEXT
 function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[character]);
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
+
+        return entities[character];
+    });
 }
 
-// ==========================================
 // DISPLAY PRODUCTS
-// ==========================================
-
 function displayProducts() {
     const productGrid = document.getElementById("productGrid");
 
     if (!productGrid) return;
 
-    const searchInput = document.getElementById("searchInput").value.toLowerCase().trim();
-    const categoryFilter = document.getElementById("categoryFilter").value;
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+
+    const searchText = searchInput.value.trim().toLowerCase();
+    const selectedCategory = categoryFilter.value;
 
     const filteredProducts = products.filter(product => {
         const matchesSearch =
-            product.name.toLowerCase().includes(searchInput) ||
-            product.description.toLowerCase().includes(searchInput) ||
-            product.category.toLowerCase().includes(searchInput);
+            (product.name || "").toLowerCase().includes(searchText) ||
+            (product.description || "").toLowerCase().includes(searchText) ||
+            (product.category || "").toLowerCase().includes(searchText);
 
         const matchesCategory =
-            categoryFilter === "All" || product.category === categoryFilter;
+            selectedCategory === "All" ||
+            product.category === selectedCategory;
 
         return matchesSearch && matchesCategory;
     });
 
+    productGrid.innerHTML = "";
+
     if (filteredProducts.length === 0) {
         productGrid.innerHTML = `
             <p class="empty-message">
-                No school supplies found. Try another search.
+                No products found. Try another search.
             </p>
         `;
         return;
     }
 
-    productGrid.innerHTML = filteredProducts.map(product => `
-        <article class="product-card">
-            <div class="product-emoji">
-                ${getCategoryEmoji(product.category)}
+    filteredProducts.forEach(product => {
+        const card = document.createElement("article");
+
+        card.className = "product-card";
+
+        const priceText = Number(product.price) === 0
+            ? "FREE"
+            : "₱" + Number(product.price).toLocaleString("en-PH");
+
+        card.innerHTML = `
+            <div class="product-info">
+                <span class="tag">${escapeHTML(product.category)}</span>
+
+                <h3>${escapeHTML(product.name)}</h3>
+
+                <p>${escapeHTML(product.description)}</p>
+
+                <p><strong>Type:</strong> ${escapeHTML(product.type)}</p>
+
+                <p><strong>Price:</strong> ${priceText}</p>
+
+                <p><strong>Seller:</strong> ${escapeHTML(product.seller)}</p>
+
+                <button
+                    class="btn-primary"
+                    onclick="contactSeller('${escapeHTML(product.id)}')">
+                    Contact Seller
+                </button>
             </div>
+        `;
 
-            <h3>${escapeHTML(product.name)}</h3>
-
-            <p>${escapeHTML(product.description)}</p>
-
-            <p><strong>Category:</strong> ${escapeHTML(product.category)}</p>
-
-            <p><strong>Posted by:</strong> ${escapeHTML(product.owner)}</p>
-
-            <span class="product-type">${escapeHTML(product.type)}</span>
-
-            <span class="product-price">
-                ${product.type === "Donate" || product.type === "Exchange"
-                    ? "Free / Exchange"
-                    : "₱" + Number(product.price).toLocaleString("en-PH")}
-            </span>
-
-            <button class="btn-primary full-width"
-                style="margin-top:15px"
-                onclick="contactSeller(${Number(product.id)})">
-                ${product.type === "Exchange" ? "Request Exchange" :
-                  product.type === "Donate" ? "Request Donation" :
-                  "Contact Seller"}
-            </button>
-        </article>
-    `).join("");
+        productGrid.appendChild(card);
+    });
 }
 
-// ==========================================
 // CONTACT SELLER
-// ==========================================
-
 function contactSeller(productId) {
+    const product = products.find(item => item.id === productId);
+
+    if (!product) {
+        showToast("Product not found.");
+        return;
+    }
+
     if (!currentUser) {
-        showToast("Please login to contact a student.");
+        showToast("Please login to contact the seller.");
         showLogin();
         return;
     }
 
-    const product = products.find(item => item.id === productId);
-
-    if (!product) {
-        showToast("Item not found.");
-        return;
-    }
-
-    if (product.ownerId === currentUser.id) {
+    if (currentUser.email === product.sellerEmail) {
         showToast("This is your own listing.");
         return;
     }
 
-    showToast("Item posted by " + product.owner + ". Contact feature is a demo only.");
-}
+    const email = product.sellerEmail;
 
-// ==========================================
-// INITIALIZE WEBSITE
-// ==========================================
-
-// ==========================================
-// INITIALIZE WEBSITE
-// ==========================================
-
-function initializeCampusSwap() {
-    try {
-        saveProducts();
-        displayProducts();
-        updateNavigation();
-
-        console.log("CampusSwap successfully loaded!");
-    } catch (error) {
-        console.error("CampusSwap initialization error:", error);
+    if (!email) {
+        showToast("Seller contact information is unavailable.");
+        return;
     }
+
+    const subject = encodeURIComponent("CampusSwap Inquiry: " + product.name);
+    const body = encodeURIComponent(
+        "Hello " + product.seller + ",\n\n" +
+        "I am interested in your item: " + product.name + ".\n\n" +
+        "Thank you!"
+    );
+
+    window.location.href =
+        "mailto:" + email + "?subject=" + subject + "&body=" + body;
 }
 
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initializeCampusSwap);
-} else {
-    initializeCampusSwap();
-}
+// INITIALIZE WEBSITE
+document.addEventListener("DOMContentLoaded", function () {
+
+    document.getElementById("registerForm")
+        .addEventListener("submit", registerUser);
+
+    document.getElementById("loginForm")
+        .addEventListener("submit", loginUser);
+
+    document.getElementById("postForm")
+        .addEventListener("submit", publishProduct);
+
+    updateNavigation();
+    displayProducts();
+
+});
+ 
+// MAKE FUNCTIONS AVAILABLE TO HTML BUTTONS
+window.showLogin = showLogin;
+window.showRegister = showRegister;
+window.showPostModal = showPostModal;
+window.closeModals = closeModals;
+window.requireLogin = requireLogin;
+window.displayProducts = displayProducts;
+window.contactSeller = contactSeller;
+window.logoutUser = logoutUser;
