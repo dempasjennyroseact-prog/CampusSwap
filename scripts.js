@@ -418,3 +418,6 @@ window.requireLogin = requireLogin;
 window.displayProducts = displayProducts;
 window.contactSeller = contactSeller;
 window.logoutUser = logoutUser;
+window.addEventListener("load", function () {
+    alert("CampusSwap JavaScript is working!");
+});
